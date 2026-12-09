@@ -1,0 +1,10 @@
+{
+  "name": "hollow-reaper",
+  "version": "1.0.0",
+  "description": "Hollow Reaper: Descent of the Pale Scythe — 2D Gothic Metroidvania Platformer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}
