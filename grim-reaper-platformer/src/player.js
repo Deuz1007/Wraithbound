@@ -205,7 +205,7 @@
     };
 
     p.takeDamage = function (amount, knockX, game) {
-      return Player.damage(amount, knockX, game);
+      return damage(amount, knockX, game);
     };
 
     activePlayer = p;
@@ -589,7 +589,7 @@
 
           if (rectsOverlap(hurtBox, spikeBox)) {
             const knockDir = p.x + p.w * 0.5 < c * ts + ts * 0.5 ? -1 : 1;
-            Player.damage(1, knockDir * 220, game);
+            damage(1, knockDir * 220, game);
             if (p.alive) {
               p.vy = tile === TILES.SPIKE_DOWN ? 180 : -450;
               p.canAirDash = true;
