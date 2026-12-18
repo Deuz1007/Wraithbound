@@ -1268,18 +1268,25 @@
         }
 
         // Boss (bursts on boss hit)
-        const boss = entities.boss;
-        if (boss && boss.alive && !boss.dying && !p.hitIds.has(boss.id) && aabbOverlap(pBox, boss, 0, 0)) {
-          p.hitIds.add(boss.id);
-          boss.takeDamage(p.damage || 2, Math.sign(p.vx || 1) * 140, 0, game);
-          worldCall(game, 'addShockwave', {
-            x: p.x,
-            y: p.y,
-            maxRadius: 38,
-            color: PALETTE.soulCyan,
-            duration: 0.25,
-          });
-          consumed = true;
+        for (const bTarget of [entities.boss, entities.boss2]) {
+          if (bTarget && bTarget.alive && !bTarget.dying && (!p.hitIds || !p.hitIds.has(bTarget.id)) && aabbOverlap(pBox, bTarget, 0, 0)) {
+            if (p.hitIds) p.hitIds.add(bTarget.id);
+            if (typeof bTarget.takeDamage === 'function') {
+              bTarget.takeDamage(p.damage || 2, Math.sign(p.vx || 1) * 140, 0, game);
+            } else {
+              bTarget.hp = Math.max(0, bTarget.hp - (p.damage || 2));
+              bTarget.flashTimer = 0.14;
+            }
+            worldCall(game, 'addShockwave', {
+              x: p.x,
+              y: p.y,
+              maxRadius: 38,
+              color: PALETTE.soulCyan,
+              duration: 0.25,
+            });
+            consumed = true;
+            break;
+          }
         }
 
         if (consumed) {
@@ -1320,6 +1327,7 @@
     const sy = spawn ? spawn.y - h - 60 : 20 * 40;
     return {
       type: 'seraph',
+      id: 'boss2',
       name: 'VESPER, THE PALE SERAPH',
       isBoss: true,
       x: sx - w * 0.5,
@@ -1342,6 +1350,11 @@
       flashTimer: 0,
       contactDamage: 1,
       soulReward: 50,
+      takeDamage(amount) {
+        if (!this.alive || this.dying) return;
+        this.hp = Math.max(0, this.hp - amount);
+        this.flashTimer = 0.14;
+      },
     };
   }
 
@@ -1374,7 +1387,9 @@
         game.level.boss2Defeated = true;
         game.level.boss2GateLocked = false;
       }
-      callAudio('playBossRoar');
+      if (ReaperGame.Audio && typeof ReaperGame.Audio.playBossRoar === 'function') {
+        ReaperGame.Audio.playBossRoar();
+      }
       return;
     }
 
@@ -1384,7 +1399,9 @@
         boss.state = 'hover';
         boss.stateTimer = 1.6;
         game.level.boss2GateLocked = true;
-        callAudio('playBossRoar');
+        if (ReaperGame.Audio && typeof ReaperGame.Audio.playBossRoar === 'function') {
+        ReaperGame.Audio.playBossRoar();
+      }
       }
       return;
     }

@@ -115,4 +115,127 @@
    *   game.setState(newState)
    *   game.restartGame()
    */
+  ReaperGame.SOUL_ORDER = [
+    'reaper',
+    'knight',
+    'samurai',
+    'swordsman',
+    'mage',
+    'felon',
+    'nameless',
+  ];
+
+  ReaperGame.SOULS = {
+    reaper: {
+      id: 'reaper',
+      name: 'Reaper Soul',
+      desc: 'Wide scythe swings',
+      color: '#4ef2d2',
+      damage: 25,
+      range: 64,
+      height: 52,
+      cooldown: 0.30,
+      knockback: 180,
+      type: 'melee',
+    },
+    knight: {
+      id: 'knight',
+      name: 'Knight Soul',
+      desc: 'Heavy sword slash',
+      color: '#9ec5ff',
+      damage: 38,
+      range: 56,
+      height: 56,
+      cooldown: 0.42,
+      knockback: 280,
+      type: 'melee',
+    },
+    samurai: {
+      id: 'samurai',
+      name: 'Samurai Soul',
+      desc: 'Fast katana strikes',
+      color: '#ff5268',
+      damage: 22,
+      range: 60,
+      height: 44,
+      cooldown: 0.18,
+      knockback: 150,
+      type: 'melee',
+    },
+    swordsman: {
+      id: 'swordsman',
+      name: 'Swordsman Soul',
+      desc: 'Consecutive sword combos',
+      color: '#ffd166',
+      damage: 20,
+      range: 54,
+      height: 48,
+      cooldown: 0.20,
+      knockback: 160,
+      type: 'combo',
+    },
+    mage: {
+      id: 'mage',
+      name: 'Mage Soul',
+      desc: 'Magical projectiles',
+      color: '#7dd3fc',
+      damage: 24,
+      range: 42,
+      height: 40,
+      cooldown: 0.32,
+      knockback: 120,
+      type: 'projectile',
+    },
+    felon: {
+      id: 'felon',
+      name: 'Felon Soul',
+      desc: 'Quick dagger strikes',
+      color: '#4ade80',
+      damage: 16,
+      range: 42,
+      height: 38,
+      cooldown: 0.14,
+      knockback: 110,
+      type: 'dagger',
+    },
+    nameless: {
+      id: 'nameless',
+      name: 'Nameless Soul',
+      desc: 'Shadow tentacle attacks',
+      color: '#a78bfa',
+      damage: 30,
+      range: 86,
+      height: 56,
+      cooldown: 0.34,
+      knockback: 210,
+      type: 'tentacle',
+    },
+  };
+
+  ReaperGame.MEMORIES = {
+    knight: {
+      title: 'MEMORY: THE OATH OF IRON',
+      text: 'A flash of a silver banner in the rain... You once stood beside the Fallen King before the rot took his throne.',
+    },
+    samurai: {
+      title: 'MEMORY: ASHES OF HONOR',
+      text: 'Steel ringing in a burning temple... A duel fought not for hatred, but to free a comrade from madness.',
+    },
+    swordsman: {
+      title: 'MEMORY: BLADE OF THE VANGUARD',
+      text: 'Three rapid strikes—muscle memory older than death itself.',
+    },
+    mage: {
+      title: 'MEMORY: THE ASTRAL SEAL',
+      text: 'You remember the ritual that bound your soul to the Pale Scythe.',
+    },
+    felon: {
+      title: 'MEMORY: SHADOWS OF THE ALLEY',
+      text: 'A desperate escape through the crypts—someone betrayed you before you fell.',
+    },
+    nameless: {
+      title: 'MEMORY: THE TRUTH OF THE VEIL',
+      text: 'The Nameless was never a stranger. It is the half of your soul left behind when you became the Reaper.',
+    },
+  };
 })(window);

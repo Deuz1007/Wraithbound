@@ -203,6 +203,57 @@
           Audio.playShrine();
         }
       },
+      saveProgress: function () {
+        try {
+          if (!game.player) return;
+          const data = {
+            unlockedSouls: game.player.unlockedSouls || ['reaper'],
+            activeSoul: game.player.activeSoul || 'reaper',
+            bossDefeated: Boolean(game.level && game.level.bossDefeated),
+            boss2Defeated: Boolean(game.level && game.level.boss2Defeated),
+          };
+          localStorage.setItem('wraithbound_save_v1', JSON.stringify(data));
+        } catch (e) {}
+      },
+      loadProgress: function () {
+        try {
+          const raw = localStorage.getItem('wraithbound_save_v1');
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (game.player && Array.isArray(data.unlockedSouls)) {
+            game.player.unlockedSouls = data.unlockedSouls;
+            if (data.activeSoul && data.unlockedSouls.includes(data.activeSoul)) {
+              game.player.activeSoul = data.activeSoul;
+            }
+          }
+          if (game.level) {
+            if (data.bossDefeated) game.level.bossDefeated = true;
+            if (data.boss2Defeated) game.level.boss2Defeated = true;
+          }
+        } catch (e) {}
+      },
+      unlockSoul: function (soulId) {
+        if (!game.player || !ReaperGame.SOULS || !ReaperGame.SOULS[soulId]) return;
+        if (!Array.isArray(game.player.unlockedSouls)) {
+          game.player.unlockedSouls = ['reaper'];
+        }
+        if (!game.player.unlockedSouls.includes(soulId)) {
+          game.player.unlockedSouls.push(soulId);
+          game.player.activeSoul = soulId;
+          const mem = ReaperGame.MEMORIES && ReaperGame.MEMORIES[soulId];
+          if (mem) {
+            game.loreText = { title: mem.title, text: mem.text };
+          }
+          game.saveProgress();
+        }
+      },
+      cycleSoul: function () {
+        if (!game.player || !Array.isArray(game.player.unlockedSouls) || game.player.unlockedSouls.length <= 1) return;
+        const list = game.player.unlockedSouls;
+        const idx = list.indexOf(game.player.activeSoul);
+        game.player.activeSoul = list[(idx + 1) % list.length];
+        game.saveProgress();
+      },
       advanceToNextLevel: function () {
         const totalLevels = Level && Level.TOTAL_LEVELS ? Level.TOTAL_LEVELS : 2;
         if ((game.levelIndex || 1) < totalLevels) {
@@ -454,6 +505,9 @@
 
       if (game.state !== STATE.TITLE && UI && typeof UI.renderHUD === 'function') {
         UI.renderHUD(ctx, game);
+        if (typeof UI.renderSoulBar === 'function') {
+          UI.renderSoulBar(ctx, game);
+        }
       }
       if (UI && typeof UI.renderOverlay === 'function') {
         UI.renderOverlay(ctx, game);
@@ -515,6 +569,18 @@
       if (ATTACK_KEYS.includes(e.code)) edgeInput.attackPressed = true;
       if (CAST_KEYS.includes(e.code)) edgeInput.castPressed = true;
       if (INTERACT_KEYS.includes(e.code)) edgeInput.interactPressed = true;
+      if (e.code === 'KeyQ') {
+        game.cycleSoul();
+      }
+      if (e.code && e.code.startsWith('Digit')) {
+        const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
+        const order = ReaperGame.SOUL_ORDER || [];
+        const soulId = order[idx];
+        if (soulId && game.player && Array.isArray(game.player.unlockedSouls) && game.player.unlockedSouls.includes(soulId)) {
+          game.player.activeSoul = soulId;
+          game.saveProgress();
+        }
+      }
     });
 
     global.addEventListener('keyup', (e) => {

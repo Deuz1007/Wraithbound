@@ -173,6 +173,9 @@
       coyoteTimer: 0,
       canDoubleJump: true,
       wingTimer: 0,
+      activeSoul: 'reaper',
+      unlockedSouls: ['reaper', 'knight', 'samurai', 'swordsman', 'mage', 'felon', 'nameless'],
+      comboStep: 0,
       jumpBufferTimer: 0,
       dashTimer: 0,
       dashCooldown: 0,
@@ -909,17 +912,44 @@
       } else {
         p.slashDir = p.facing > 0 ? 'right' : 'left';
       }
+      const soul = (ReaperGame.SOULS && ReaperGame.SOULS[p.activeSoul]) || ReaperGame.SOULS.reaper;
       p.slashTimer = PHYSICS.SLASH_DURATION;
-      p.slashCooldown = PHYSICS.SLASH_COOLDOWN;
+      p.slashCooldown = soul ? soul.cooldown : PHYSICS.SLASH_COOLDOWN;
       p.slashHitIds = new Set();
       p.slashSwingSign = -p.slashSwingSign;
       p.isHealing = false;
       p.healTimer = 0;
+      if (soul && soul.type === 'combo') {
+        p.comboStep = ((p.comboStep || 0) + 1) % 3;
+      } else {
+        p.comboStep = 0;
+      }
+      if (soul && soul.type === 'dagger') {
+        p.vx += p.facing * 150;
+      }
+      if (soul && soul.type === 'projectile' && game && game.entities && Array.isArray(game.entities.projectiles)) {
+        const aimX = p.slashDir === 'left' ? -1 : p.slashDir === 'right' ? 1 : p.facing;
+        const aimY = p.slashDir === 'up' ? -1 : p.slashDir === 'down' ? 1 : 0;
+        const len = Math.hypot(aimX, aimY) || 1;
+        game.entities.projectiles.push({
+          x: p.x + p.w * 0.5 + (aimX / len) * 18,
+          y: p.y + p.h * 0.45 + (aimY / len) * 18,
+          vx: (aimX / len) * 460,
+          vy: (aimY / len) * 460,
+          r: 7,
+          damage: soul.damage,
+          life: 1.4,
+          color: soul.color,
+          owner: 'player',
+          fromEnemy: false,
+        });
+      }
       callAudio('playSlash');
       callWorld(game, 'addSlashArc', {
         x: p.x + p.w * 0.5,
         y: p.y + p.h * 0.5,
         dir: p.slashDir,
+        color: soul ? soul.color : PALETTE.soulCyan,
         radius: PHYSICS.SLASH_RANGE * 0.88,
         color: PALETTE.scytheGlow,
         duration: PHYSICS.SLASH_DURATION,
@@ -1204,11 +1234,74 @@
     }
   }
 
-  function drawScythe(ctx, x, y, angle, scaleX, glowIntensity) {
+  function drawScythe(ctx, x, y, angle, scaleX, glowIntensity, soulId) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scaleX, 1);
     ctx.rotate(angle);
+
+    if (soulId && soulId !== 'reaper') {
+      const soul = (ReaperGame.SOULS && ReaperGame.SOULS[soulId]) || {};
+      const col = soul.color || PALETTE.soulCyan;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 10 + (glowIntensity || 0) * 8;
+      ctx.lineCap = 'round';
+
+      if (soulId === 'knight') {
+        // Heavy Greatsword
+        ctx.strokeStyle = '#9ec5ff';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(26, -26); ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(28, -28); ctx.stroke();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(2, 10); ctx.stroke();
+      } else if (soulId === 'samurai') {
+        // Katana
+        ctx.strokeStyle = '#ff5268';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(-10, 10); ctx.quadraticCurveTo(10, -6, 30, -26); ctx.stroke();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-8, 8); ctx.quadraticCurveTo(11, -7, 30, -26); ctx.stroke();
+      } else if (soulId === 'swordsman') {
+        // Duelist Sword
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(-8, 8); ctx.lineTo(24, -24); ctx.stroke();
+        ctx.strokeStyle = '#fffbeb';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(24, -24); ctx.stroke();
+      } else if (soulId === 'mage') {
+        // Arcane Staff
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-18, 16); ctx.lineTo(18, -18); ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.arc(20, -20, 6.5, 0, Math.PI * 2); ctx.fill();
+      } else if (soulId === 'felon') {
+        // Quick Dagger
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(14, -12); ctx.stroke();
+        ctx.strokeStyle = '#dcfce7';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(14, -12); ctx.stroke();
+      } else if (soulId === 'nameless') {
+        // Shadow Tentacle
+        ctx.strokeStyle = '#a78bfa';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-8, 8); ctx.bezierCurveTo(6, -12, 18, 4, 34, -22); ctx.stroke();
+        ctx.strokeStyle = '#1e1b4b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-8, 8); ctx.bezierCurveTo(6, -12, 18, 4, 34, -22); ctx.stroke();
+      }
+
+      ctx.restore();
+      return;
+    }
 
     // Dark iron / bone-inlaid shaft
     ctx.strokeStyle = '#1f2536';
@@ -1565,7 +1658,7 @@
       scytheOffX = -p.facing * 6;
     }
 
-    drawScythe(ctx, scytheOffX, scytheOffY, scytheAngle, p.facing, glow);
+    drawScythe(ctx, scytheOffX, scytheOffY, scytheAngle, p.facing, glow, p.activeSoul);
 
     ctx.restore(); // end squash/stretch body
 

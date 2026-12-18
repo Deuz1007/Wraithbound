@@ -382,8 +382,12 @@
   function renderBossBar(ctx, game) {
     const { CONFIG, PALETTE } = getRefs();
     const level = game.level;
-    const boss = game.entities && game.entities.boss;
-    const show = Boolean(level && level.bossGateLocked && !level.bossDefeated && boss);
+    const boss1 = game.entities && game.entities.boss;
+    const boss2 = game.entities && game.entities.boss2;
+    const showBoss2 = Boolean(level && level.boss2GateLocked && !level.boss2Defeated && boss2);
+    const showBoss1 = Boolean(level && level.bossGateLocked && !level.bossDefeated && boss1);
+    const boss = showBoss2 ? boss2 : boss1;
+    const show = showBoss2 || showBoss1;
 
     uiState.bossBarAlpha += ((show ? 1 : 0) - uiState.bossBarAlpha) * 0.12;
     if (uiState.bossBarAlpha < 0.02 || !boss) return;
@@ -900,6 +904,44 @@
     ctx.restore();
   }
 
+  function renderSoulBar(ctx, game) {
+    if (!game || !game.player || !ReaperGame.SOULS || !ReaperGame.SOUL_ORDER) return;
+    const { CONFIG, PALETTE } = getRefs();
+    const order = ReaperGame.SOUL_ORDER;
+    const unlocked = game.player.unlockedSouls || ['reaper'];
+    const activeId = game.player.activeSoul || 'reaper';
+    const activeSoul = ReaperGame.SOULS[activeId] || ReaperGame.SOULS.reaper;
+
+    const startX = 24;
+    const y = CONFIG.HEIGHT - 54;
+    ctx.save();
+    ctx.font = '700 12px Inter, system-ui, sans-serif';
+    ctx.fillStyle = activeSoul.color || PALETTE.soulCyan;
+    ctx.textAlign = 'left';
+    ctx.fillText(`${activeSoul.name.toUpperCase()} — ${activeSoul.desc}  ([Q] / [1-7])`, startX, y - 10);
+
+    for (let i = 0; i < order.length; i++) {
+      const id = order[i];
+      const soul = ReaperGame.SOULS[id];
+      const isUnlocked = unlocked.includes(id);
+      const isActive = id === activeId;
+      const sx = startX + i * 34;
+
+      ctx.fillStyle = isActive ? 'rgba(78, 242, 210, 0.22)' : 'rgba(12, 16, 28, 0.78)';
+      ctx.strokeStyle = isActive ? soul.color : isUnlocked ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = isActive ? 2 : 1;
+      ctx.fillRect(sx, y, 28, 28);
+      ctx.strokeRect(sx, y, 28, 28);
+
+      ctx.font = '700 11px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isUnlocked ? soul.color : 'rgba(255,255,255,0.25)';
+      ctx.fillText(String(i + 1), sx + 14, y + 14);
+    }
+    ctx.restore();
+  }
+
   function renderOverlay(ctx, game) {
     uiState.buttons = [];
     if (!game) return;
@@ -933,6 +975,7 @@
   ReaperGame.UI = {
     renderHUD,
     renderOverlay,
+    renderSoulBar,
     handleClick,
   };
 })(window);
