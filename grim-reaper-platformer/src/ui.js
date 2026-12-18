@@ -415,7 +415,8 @@
     ctx.fillStyle = PALETTE.textLight;
     ctx.shadowColor = boss.phase2 ? PALETTE.wraithViolet : PALETTE.crimson;
     ctx.shadowBlur = 10;
-    const title = boss.phase2 ? 'THE FALLEN WARDEN  —  WRATH UNBOUND' : 'THE FALLEN WARDEN';
+    const baseTitle = boss.name || 'THE FALLEN WARDEN';
+    const title = boss.phase2 ? `${baseTitle}  —  WRATH UNBOUND` : baseTitle;
     ctx.fillText(title, CONFIG.WIDTH * 0.5, y - 8);
     ctx.shadowBlur = 0;
 

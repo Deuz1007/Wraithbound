@@ -944,6 +944,51 @@
           fromEnemy: false,
         });
       }
+      if (soul && soul.type === 'tentacle' && game && game.entities) {
+        // Summon shadow tentacle beside the nearest enemy within 180px
+        const px = p.x + p.w * 0.5;
+        const py = p.y + p.h * 0.5;
+        const candidates = [
+          ...(Array.isArray(game.entities.enemies) ? game.entities.enemies : []),
+          game.entities.boss,
+          game.entities.boss2,
+        ].filter((e) => e && e.alive && !e.dying);
+        let nearest = null;
+        let bestDist = 180;
+        for (const e of candidates) {
+          const ex = e.x + (e.w || 32) * 0.5;
+          const ey = e.y + (e.h || 32) * 0.5;
+          const d = Math.hypot(ex - px, ey - py);
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = e;
+          }
+        }
+        if (nearest) {
+          const tx = nearest.x + (nearest.w || 32) * 0.5;
+          const ty = nearest.y + (nearest.h || 32) * 0.5;
+          if (typeof nearest.takeDamage === 'function') {
+            nearest.takeDamage(soul.damage, p.facing * 140, 0, game);
+          } else {
+            nearest.hp = Math.max(0, nearest.hp - soul.damage);
+          }
+          p.soul = Math.min(p.maxSoul || 100, (p.soul || 0) + 12);
+          spawnParticles(game, tx, ty, {
+            count: 16,
+            color: '#a78bfa',
+            speedMin: 40,
+            speedMax: 160,
+            life: 0.42,
+            size: 4.5,
+          });
+          callWorld(game, 'addSlashArc', {
+            x: tx,
+            y: ty,
+            dir: 'up',
+            color: '#a78bfa',
+          });
+        }
+      }
       callAudio('playSlash');
       callWorld(game, 'addSlashArc', {
         x: p.x + p.w * 0.5,
@@ -1290,13 +1335,11 @@
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(14, -12); ctx.stroke();
       } else if (soulId === 'nameless') {
-        // Shadow Tentacle
-        ctx.strokeStyle = '#a78bfa';
-        ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(-8, 8); ctx.bezierCurveTo(6, -12, 18, 4, 34, -22); ctx.stroke();
-        ctx.strokeStyle = '#1e1b4b';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(-8, 8); ctx.bezierCurveTo(6, -12, 18, 4, 34, -22); ctx.stroke();
+        // Shadow Hand (no sword/blade)
+        ctx.fillStyle = '#a78bfa';
+        ctx.beginPath(); ctx.arc(4, -2, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e1b4b';
+        ctx.beginPath(); ctx.arc(4, -2, 3, 0, Math.PI * 2); ctx.fill();
       }
 
       ctx.restore();
@@ -1522,9 +1565,19 @@
     }
 
     // 3. Flowing Multi-Segment Dark Cloak (world space points already offset by cam)
+    const SOUL_STYLES = {
+      reaper: { fill: PALETTE.cloakDark, trim: PALETTE.soulCyan },
+      knight: { fill: '#1e293b', trim: '#9ec5ff' },
+      samurai: { fill: '#2a0f18', trim: '#ff5268' },
+      swordsman: { fill: '#1e2238', trim: '#ffd166' },
+      mage: { fill: '#172554', trim: '#7dd3fc' },
+      felon: { fill: '#0f2419', trim: '#4ade80' },
+      nameless: { fill: '#1b1035', trim: '#a78bfa' },
+    };
+    const soulStyle = SOUL_STYLES[p.activeSoul] || SOUL_STYLES.reaper;
     const cloakTrimColor =
       p.dashTimer > 0 || p.soul >= PHYSICS.HEAL_COST
-        ? PALETTE.soulCyan
+        ? soulStyle.trim
         : PALETTE.cloakTrim;
     drawCloakSilhouette(
       ctx,
@@ -1532,7 +1585,7 @@
       cx,
       footY,
       p.facing,
-      p.hitFlashTimer > 0 ? '#ffffff' : PALETTE.cloakDark,
+      p.hitFlashTimer > 0 ? '#ffffff' : soulStyle.fill,
       cloakTrimColor
     );
 
@@ -1599,6 +1652,39 @@
     ctx.fill();
 
     // Pale skull visage
+    ctx.fillStyle = p.hitFlashTimer > 0 ? '#ffffff' : PALETTE.bone;
+
+    // Soul-specific headgear / crest
+    if (p.activeSoul === 'knight') {
+      ctx.fillStyle = '#9ec5ff';
+      ctx.fillRect(-5, -13, 10, 4);
+    } else if (p.activeSoul === 'samurai') {
+      ctx.strokeStyle = '#ff5268';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-6, -9); ctx.lineTo(0, -16); ctx.lineTo(6, -9);
+      ctx.stroke();
+    } else if (p.activeSoul === 'swordsman') {
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(-8, -9, 16, 3);
+    } else if (p.activeSoul === 'mage') {
+      ctx.fillStyle = '#172554';
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-11, -7); ctx.lineTo(0, -21); ctx.lineTo(11, -7);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (p.activeSoul === 'felon') {
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(-7, 4, 14, 4);
+    } else if (p.activeSoul === 'nameless') {
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -11, 7, Math.PI, 0);
+      ctx.stroke();
+    }
     ctx.fillStyle = p.hitFlashTimer > 0 ? '#ffffff' : PALETTE.bone;
     ctx.beginPath();
     ctx.arc(p.facing * 3.2, -1, 5.4, Math.PI * 0.95, Math.PI * 2.05);
