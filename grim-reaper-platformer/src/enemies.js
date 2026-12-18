@@ -878,11 +878,13 @@
       }
       if (boss.deathTimer <= 0) {
         boss.dying = false;
-        if (typeof game.setState === 'function') {
-          game.setState(STATE.VICTORY);
-        } else {
-          game.state = STATE.VICTORY;
+        if (game.level) {
+          game.level.bossGateLocked = false;
         }
+        game.loreText = {
+          title: 'SANCTUM SEAL SHATTERS',
+          text: 'The eastern gate is open. Ascend into the Abyssal Spire!',
+        };
       }
       return;
     }
@@ -1311,15 +1313,206 @@
     }
   }
 
+  function createBoss2(spawn, level) {
+    const w = 58;
+    const h = 72;
+    const sx = spawn ? spawn.x : 282 * 40;
+    const sy = spawn ? spawn.y - h - 60 : 20 * 40;
+    return {
+      type: 'seraph',
+      name: 'VESPER, THE PALE SERAPH',
+      isBoss: true,
+      x: sx - w * 0.5,
+      y: sy,
+      w,
+      h,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      hp: 320,
+      maxHp: 320,
+      alive: true,
+      activated: false,
+      dying: false,
+      deathTimer: 0,
+      state: 'dormant',
+      stateTimer: 0,
+      hoverTime: 0,
+      dashDir: -1,
+      flashTimer: 0,
+      contactDamage: 1,
+      soulReward: 50,
+    };
+  }
+
+  function updateBoss2(boss, dt, game, player) {
+    if (!boss || !boss.alive) return;
+    const PALETTE = ReaperGame.PALETTE;
+    boss.flashTimer = Math.max(0, (boss.flashTimer || 0) - dt);
+    boss.hoverTime = (boss.hoverTime || 0) + dt;
+
+    if (boss.dying) {
+      boss.deathTimer -= dt;
+      if (boss.deathTimer <= 0) {
+        boss.dying = false;
+        boss.alive = false;
+        if (typeof game.setState === 'function') {
+          game.setState(STATE.VICTORY);
+        } else {
+          game.state = STATE.VICTORY;
+        }
+      }
+      return;
+    }
+
+    if (boss.hp <= 0) {
+      boss.dying = true;
+      boss.deathTimer = 1.6;
+      boss.vx = 0;
+      boss.vy = 0;
+      if (game.level) {
+        game.level.boss2Defeated = true;
+        game.level.boss2GateLocked = false;
+      }
+      callAudio('playBossRoar');
+      return;
+    }
+
+    if (!boss.activated) {
+      if (player && game.level && player.x >= game.level.boss2TriggerX) {
+        boss.activated = true;
+        boss.state = 'hover';
+        boss.stateTimer = 1.6;
+        game.level.boss2GateLocked = true;
+        callAudio('playBossRoar');
+      }
+      return;
+    }
+
+    const bounds = (game.level && game.level.boss2ArenaBounds) || { minX: 248 * 40, maxX: 297 * 40 };
+    const cx = boss.x + boss.w * 0.5;
+    const cy = boss.y + boss.h * 0.5;
+    const px = player ? player.x + player.w * 0.5 : cx - 200;
+    const py = player ? player.y + player.h * 0.5 : cy;
+    boss.facing = px >= cx ? 1 : -1;
+    boss.stateTimer -= dt;
+
+    if (boss.state === 'hover') {
+      const targetY = 17 * 40 + Math.sin(boss.hoverTime * 2.4) * 36;
+      boss.vy = (targetY - boss.y) * 3.2;
+      boss.vx = Math.sign(px - cx) * 110;
+      if (boss.stateTimer <= 0) {
+        if (Math.random() < 0.5) {
+          boss.state = 'dash';
+          boss.stateTimer = 0.75;
+          boss.dashDir = boss.facing;
+          boss.vx = boss.dashDir * 440;
+          boss.vy = Math.max(-180, Math.min(180, (py - cy) * 1.4));
+        } else {
+          boss.state = 'cast';
+          boss.stateTimer = 0.9;
+          boss.vx = 0;
+          boss.vy = 0;
+          // Fire 3 astral spears toward player
+          const baseAngle = Math.atan2(py - cy, px - cx);
+          for (const offset of [-0.26, 0, 0.26]) {
+            const ang = baseAngle + offset;
+            if (game.entities && Array.isArray(game.entities.projectiles)) {
+              game.entities.projectiles.push({
+                x: cx,
+                y: cy,
+                vx: Math.cos(ang) * 320,
+                vy: Math.sin(ang) * 320,
+                r: 7,
+                damage: 1,
+                life: 2.8,
+                color: PALETTE.wraithViolet,
+                fromEnemy: true,
+              });
+            }
+          }
+        }
+      }
+    } else if (boss.state === 'dash' || boss.state === 'cast') {
+      if (boss.stateTimer <= 0) {
+        boss.state = 'hover';
+        boss.stateTimer = boss.hp < boss.maxHp * 0.5 ? 1.15 : 1.55;
+      }
+    }
+
+    boss.x = Math.max(bounds.minX + 20, Math.min(bounds.maxX - boss.w - 20, boss.x + boss.vx * dt));
+    boss.y = Math.max(7 * 40, Math.min(23 * 40, boss.y + boss.vy * dt));
+  }
+
+  function renderBoss2(ctx, b, time) {
+    if (!b || !b.alive) return;
+    const PALETTE = ReaperGame.PALETTE;
+    const cx = b.x + b.w * 0.5;
+    const cy = b.y + b.h * 0.5;
+    const wingFlap = Math.sin(time * 7) * 0.28;
+
+    ctx.save();
+    if (b.flashTimer > 0) {
+      ctx.filter = 'brightness(2.2)';
+    }
+
+    // Seraph Wings
+    ctx.fillStyle = PALETTE.wraithViolet;
+    ctx.strokeStyle = PALETTE.soulCyan;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = PALETTE.wraithViolet;
+    ctx.shadowBlur = 16;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(cx + side * 8, cy - 8);
+      ctx.rotate(side * (-0.3 + wingFlap));
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(side * 42, -38, side * 66, -12);
+      ctx.quadraticCurveTo(side * 40, 12, side * 14, 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Halo
+    ctx.strokeStyle = PALETTE.soulCyan;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, b.y - 6, 18, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Robe / Body
+    ctx.fillStyle = '#1d1633';
+    ctx.beginPath();
+    ctx.moveTo(cx, b.y + 8);
+    ctx.lineTo(b.x + b.w, b.y + b.h);
+    ctx.lineTo(b.x, b.y + b.h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Eyes
+    ctx.fillStyle = PALETTE.crimson;
+    ctx.beginPath();
+    ctx.arc(cx + b.facing * 8, b.y + 22, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function createEntities(level) {
     const urnSpawns = (level && level.urns) || [];
     const enemySpawns = (level && level.enemySpawns) || [];
     const bossSpawn = level && level.bossSpawn;
+    const boss2Spawn = level && level.boss2Spawn;
 
     return {
       urns: urnSpawns.map((s, idx) => createUrn(s, idx, level)),
       enemies: enemySpawns.map((s, idx) => createEnemy(s, idx, level)),
       boss: createBoss(bossSpawn, level),
+      boss2: boss2Spawn ? createBoss2(boss2Spawn, level) : null,
       projectiles: [],
       stats: {
         enemiesKilled: 0,
@@ -1374,6 +1567,17 @@
       if (b.alive && !b.dying && player && player.alive && aabbOverlap(b, player, 6, 4)) {
         const knockDir =
           player.x + player.w * 0.5 >= b.x + b.w * 0.5 ? 1 : -1;
+        if (ReaperGame.Player && typeof ReaperGame.Player.damage === 'function') {
+          ReaperGame.Player.damage(1, knockDir * 310, game);
+        }
+      }
+    }
+    if (entities.boss2) {
+      updateBoss2(entities.boss2, dt, game, player);
+      const b2 = entities.boss2;
+      if (b2.alive && !b2.dying && player && player.alive && aabbOverlap(b2, player, 6, 4)) {
+        const knockDir =
+          player.x + player.w * 0.5 >= b2.x + b2.w * 0.5 ? 1 : -1;
         if (ReaperGame.Player && typeof ReaperGame.Player.damage === 'function') {
           ReaperGame.Player.damage(1, knockDir * 310, game);
         }
@@ -1976,6 +2180,9 @@
 
     if (entities.boss) {
       renderBoss(ctx, entities.boss, t);
+    }
+    if (entities.boss2) {
+      renderBoss2(ctx, entities.boss2, t);
     }
 
     renderProjectiles(ctx, entities.projectiles, t);

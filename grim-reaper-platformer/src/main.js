@@ -130,6 +130,7 @@
         }
       },
       restartGame: function () {
+        game.levelIndex = 1;
         initWorldEntities();
         game.runTime = 0;
         game.activePrompt = null;
@@ -202,11 +203,32 @@
           Audio.playShrine();
         }
       },
+      advanceToNextLevel: function () {
+        const totalLevels = Level && Level.TOTAL_LEVELS ? Level.TOTAL_LEVELS : 2;
+        if ((game.levelIndex || 1) < totalLevels) {
+          game.levelIndex = (game.levelIndex || 1) + 1;
+          initWorldEntities();
+          game.activePrompt = null;
+          game.loreText = {
+            title: 'MAP 2: THE ABYSSAL SPIRE',
+            text: 'The Warden has fallen. Now the real trial begins.',
+          };
+          clearEdgeInput();
+          game.state = STATE.PLAYING;
+          if (Audio && typeof Audio.playShrine === 'function') {
+            Audio.playShrine();
+          }
+        } else {
+          game.setState(STATE.VICTORY);
+        }
+      },
     };
 
     function initWorldEntities() {
       game.level =
-        Level && typeof Level.createLevel === 'function' ? Level.createLevel() : null;
+        Level && typeof Level.createLevel === 'function'
+          ? Level.createLevel(game.levelIndex || 1)
+          : null;
       game.world =
         World && typeof World.createWorld === 'function' && game.level
           ? World.createWorld(game.level)

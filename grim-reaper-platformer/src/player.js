@@ -171,6 +171,8 @@
       onWall: false,
       wallDir: 0,
       coyoteTimer: 0,
+      canDoubleJump: true,
+      wingTimer: 0,
       jumpBufferTimer: 0,
       dashTimer: 0,
       dashCooldown: 0,
@@ -405,6 +407,38 @@
       // Boss
       if (entities.boss) {
         applyEntityHit(p, entities.boss, slashBox, game);
+      }
+      if (entities.boss2) {
+        applyEntityHit(p, entities.boss2, slashBox, game);
+      }
+
+      // Parry Enemy Projectiles
+      if (Array.isArray(entities.projectiles)) {
+        for (let i = 0; i < entities.projectiles.length; i++) {
+          const proj = entities.projectiles[i];
+          if (!proj || (!proj.fromEnemy && proj.owner !== 'enemy')) continue;
+          const pr = proj.r || proj.radius || 7;
+          const projBox = { x: proj.x - pr, y: proj.y - pr, w: pr * 2, h: pr * 2 };
+          if (rectsOverlap(slashBox, projBox)) {
+            proj.vx = -(proj.vx || 0) * 1.35;
+            proj.vy = -(proj.vy || 0) * 1.35;
+            proj.fromEnemy = false;
+            proj.owner = 'player';
+            proj.color = PALETTE.soulCyan;
+            proj.damage = Math.max(proj.damage || 1, 20);
+            p.invulnTimer = Math.max(p.invulnTimer || 0, 0.28);
+            p.soul = Math.min(p.maxSoul || 100, (p.soul || 0) + 10);
+            callAudio('playHit');
+            spawnParticles(game, proj.x, proj.y, {
+              count: 12,
+              color: PALETTE.soulCyan,
+              speedMin: 80,
+              speedMax: 220,
+              life: 0.3,
+              size: 3.2,
+            });
+          }
+        }
       }
 
       // Breakable Soul Urns
@@ -658,6 +692,7 @@
 
     // Tick cooldowns & timers
     p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+    p.wingTimer = Math.max(0, (p.wingTimer || 0) - dt);
     p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
     p.dashCooldown = Math.max(0, p.dashCooldown - dt);
     p.slashTimer = Math.max(0, p.slashTimer - dt);
@@ -677,6 +712,7 @@
     if (p.onGround) {
       p.coyoteTimer = PHYSICS.COYOTE_TIME;
       p.canAirDash = true;
+      p.canDoubleJump = true;
     }
 
     // Wall detection for wall-slide & wall-jump
@@ -963,6 +999,22 @@
             speedMax: 150,
             life: 0.26,
             size: 2.6,
+          });
+        } else if (p.canDoubleJump) {
+          p.vy = PHYSICS.JUMP_VEL * 0.92;
+          p.canDoubleJump = false;
+          p.jumpBufferTimer = 0;
+          p.wingTimer = 0.38;
+          p.squashX = 0.74;
+          p.squashY = 1.28;
+          callAudio('playJump');
+          spawnParticles(game, p.x + p.w * 0.5, p.y + p.h * 0.6, {
+            count: 14,
+            color: PALETTE.soulCyan,
+            speedMin: 60,
+            speedMax: 180,
+            life: 0.34,
+            size: 3.0,
           });
         }
       }
@@ -1294,6 +1346,35 @@
     }
 
     if (!p.alive) return;
+
+    // Spectral Wings on double jump
+    if (p.wingTimer > 0) {
+      const wingAlpha = Math.min(1, p.wingTimer / 0.18);
+      const flap = Math.sin((0.38 - p.wingTimer) * 22) * 0.35;
+      const wx = p.x + p.w * 0.5 - camX;
+      const wy = p.y + p.h * 0.42 - camY;
+      ctx.save();
+      ctx.globalAlpha = wingAlpha * 0.88;
+      ctx.fillStyle = PALETTE.soulCyan;
+      ctx.strokeStyle = PALETTE.wraithViolet;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = PALETTE.soulCyan;
+      ctx.shadowBlur = 14;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(wx + side * 4, wy);
+        ctx.rotate(side * (-0.35 + flap));
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(side * 22, -24, side * 36, -10);
+        ctx.quadraticCurveTo(side * 24, 4, side * 12, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
 
     // Invulnerability flicker
     if (p.invulnTimer > 0 && p.hitFlashTimer <= 0 && Math.floor(t * 24) % 2 === 1) {
