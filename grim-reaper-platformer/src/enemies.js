@@ -1360,7 +1360,7 @@
 
   function updateBoss2(boss, dt, game, player) {
     if (!boss || !boss.alive) return;
-    const PALETTE = ReaperGame.PALETTE;
+    const { PALETTE, STATE } = ReaperGame;
     boss.flashTimer = Math.max(0, (boss.flashTimer || 0) - dt);
     boss.hoverTime = (boss.hoverTime || 0) + dt;
 
@@ -1440,7 +1440,7 @@
                 y: cy,
                 vx: Math.cos(ang) * 320,
                 vy: Math.sin(ang) * 320,
-                r: 7,
+                radius: 7,
                 damage: 1,
                 life: 2.8,
                 color: PALETTE.wraithViolet,
@@ -2208,6 +2208,7 @@
 
   ReaperGame.Enemies = {
     createEntities,
+    createBoss2,
     update,
     render,
   };

@@ -71,7 +71,7 @@
     const DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyL', 'KeyC'];
     const ATTACK_KEYS = ['KeyJ', 'KeyX'];
     const CAST_KEYS = ['KeyE', 'KeyU'];
-    const HEAL_KEYS = ['KeyF', 'KeyQ'];
+    const HEAL_KEYS = ['KeyF'];
     const INTERACT_KEYS = ['KeyW', 'ArrowUp', 'Enter', 'KeyR'];
     const PAUSE_KEYS = ['Escape', 'KeyP'];
 
@@ -190,6 +190,10 @@
             if ('phase' in boss) boss.phase = 1;
             if ('stateTimer' in boss) boss.stateTimer = 0;
           }
+        }
+        if (game.entities && game.level.boss2Spawn && !game.level.boss2Defeated) {
+          game.level.boss2GateLocked = false;
+          game.entities.boss2 = Enemies.createBoss2(game.level.boss2Spawn, game.level);
         }
         if (game.entities && Array.isArray(game.entities.projectiles)) {
           game.entities.projectiles.length = 0;

@@ -994,7 +994,7 @@
   }
 
   function renderGateTile(ctx, level, col, row, x, y, ts, time) {
-    if (level.bossGateLocked) {
+    if (level.isSolidAt(col, row)) {
       const pulse = 0.72 + Math.sin(time * 7 + row * 0.7) * 0.28;
       // Spectral energy barrier
       ctx.fillStyle = `rgba(232, 74, 95, ${0.18 * pulse})`;

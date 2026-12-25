@@ -646,7 +646,7 @@
       ['Space / Z / K', 'Jump & Wall-Jump'],
       ['J / X / Left Click', 'Scythe Slash & Down-Pogo'],
       ['Shift / C / L', 'Shadow Dash'],
-      ['F / Q  (Hold)', 'Focus Heal  (33 Soul)'],
+      ['F  (Hold)', 'Focus Heal  (33 Soul)'],
       ['E / U / Right Click', 'Soul Bolt  (33 Soul)'],
     ];
 
